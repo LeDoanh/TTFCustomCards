@@ -1,142 +1,83 @@
--- ============================================================
--- Card Name: Castle of Dreams - Betrayal
--- Passcode : 192200012
--- Type     : Trap / Normal
--- Archetype: Castle of Dreams (0x782)
--- ============================================================
--- Effect 1: If 2 or more monsters were Special Summoned from your
---           opponent's Deck and/or Extra Deck this turn, while you
---           control a "Castle of Dreams" Field Spell: Take control
---           of 1 monster your opponent controls, then if you took
---           control of an Effect Monster, that monster gains the
---           following effect:
---           Once per turn, when your opponent activates a monster
---           effect: Destroy that monster.
--- ============================================================
-
+--Castle of Dreams - Betrayal
 local s,id=GetID()
-
 function s.initial_effect(c)
-    s.global_check(c)
-
-    -- ============================================================
-    -- Effect 1 — Normal Trap activation: Take control + grant effect
-    -- ============================================================
-    local e1=Effect.CreateEffect(c)
-    e1:SetDescription(aux.Stringid(id,0))
-    e1:SetCategory(CATEGORY_CONTROL)
-    e1:SetType(EFFECT_TYPE_ACTIVATE)
-    e1:SetCode(EVENT_FREE_CHAIN)
-    e1:SetCountLimit(1,id,EFFECT_COUNT_CODE_OATH)
-    e1:SetCondition(s.condition)
-    e1:SetTarget(s.tg_control)
-    e1:SetOperation(s.op_control)
-    c:RegisterEffect(e1)
+	--Take control of 1 monster
+	local e1=Effect.CreateEffect(c)
+	e1:SetDescription(aux.Stringid(id,0))
+	e1:SetCategory(CATEGORY_CONTROL)
+	e1:SetType(EFFECT_TYPE_ACTIVATE)
+	e1:SetCode(EVENT_FREE_CHAIN)
+	e1:SetHintTiming(0,TIMINGS_CHECK_MONSTER_E)
+	e1:SetCountLimit(1,id,EFFECT_COUNT_CODE_OATH)
+	e1:SetCondition(s.condition)
+	e1:SetTarget(s.target)
+	e1:SetOperation(s.activate)
+	c:RegisterEffect(e1)
+	--Track opponent's Special Summons from Deck/Extra Deck
+	aux.GlobalCheck(s,function()
+		s[0]=0
+		s[1]=0
+		local ge1=Effect.CreateEffect(c)
+		ge1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		ge1:SetCode(EVENT_SPSUMMON_SUCCESS)
+		ge1:SetOperation(s.checkop)
+		Duel.RegisterEffect(ge1,0)
+		aux.AddValuesReset(function()
+			s[0]=0
+			s[1]=0
+		end)
+	end)
 end
-
--- ============================================================
--- Effect 1: Filter — Castle of Dreams Field Spell
--- ============================================================
-function s.filter_fspell(c)
-    return c:IsFaceup() and c:IsSetCard(0x782) and c:IsType(TYPE_FIELD)
+s.listed_series={0x1922}
+function s.checkop(e,tp,eg,ep,ev,re,r,rp)
+	for tc in aux.Next(eg) do
+		if tc:IsSummonLocation(LOCATION_DECK+LOCATION_EXTRA) then
+			local p=tc:GetSummonPlayer()
+			s[p]=s[p]+1
+		end
+	end
 end
-
--- ============================================================
--- Global tracker: Count monsters each player Special Summons from Deck/ED this turn
--- ============================================================
-function s.global_check(c)
-    if s.global_checked then return end
-    s.global_checked=true
-    local ge=Effect.CreateEffect(c)
-    ge:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-    ge:SetCode(EVENT_SPSUMMON_SUCCESS)
-    ge:SetOperation(s.regop)
-    Duel.RegisterEffect(ge,0)
+function s.fsfilter(c)
+	return c:IsFaceup() and c:IsSetCard(0x1922) and c:IsFieldSpell()
 end
-
-function s.regfilter(c)
-    local loc=c:GetSummonLocation()
-    return c:IsSummonType(SUMMON_TYPE_SPECIAL)
-        and (loc==LOCATION_DECK or loc==LOCATION_EXTRA)
-end
-
-function s.regop(e,tp,eg,ep,ev,re,r,rp)
-    for tc in aux.Next(eg) do
-        if s.regfilter(tc) then
-            Duel.RegisterFlagEffect(tc:GetSummonPlayer(),id,RESET_PHASE+PHASE_END,0,1)
-        end
-    end
-end
-
--- ============================================================
--- Effect 1: Condition — You control a Field Spell + 2+ opponent SS from Deck/ED
--- ============================================================
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-    return Duel.IsExistingMatchingCard(s.filter_fspell,tp,LOCATION_FZONE,0,1,nil)
-        and Duel.GetFlagEffect(1-tp,id)>=2
+	return s[1-tp]>=2 and Duel.IsExistingMatchingCard(s.fsfilter,tp,LOCATION_FZONE,0,1,nil)
 end
-
--- ============================================================
--- Effect 1: Target — Select 1 opponent's monster to take control of
--- ============================================================
-function s.tg_control(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-    if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsControlerCanBeChanged() end
-    if chk==0 then
-        return Duel.IsExistingTarget(Card.IsControlerCanBeChanged,tp,0,LOCATION_MZONE,1,nil)
-    end
-    Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONTROL)
-    local g=Duel.SelectTarget(tp,Card.IsControlerCanBeChanged,tp,0,LOCATION_MZONE,1,1,nil)
-    Duel.SetOperationInfo(0,CATEGORY_CONTROL,g,1,0,0)
+function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsControlerCanBeChanged,tp,0,LOCATION_MZONE,1,nil) end
+	Duel.SetOperationInfo(0,CATEGORY_CONTROL,nil,1,1-tp,LOCATION_MZONE)
 end
-
--- ============================================================
--- Effect 1: Operation — Take control, grant destroy effect if Effect Monster
--- ============================================================
-function s.op_control(e,tp,eg,ep,ev,re,r,rp)
-    local tc=Duel.GetFirstTarget()
-    if tc and tc:IsRelateToEffect(e) and Duel.GetControl(tc,tp)~=0 then
-        if tc:IsType(TYPE_EFFECT) then
-            -- ============================================================
-            -- Granted Effect — Quick: Destroy an opponent's monster that activated its effect
-            -- ============================================================
-            local e1=Effect.CreateEffect(tc)
-            e1:SetDescription(aux.Stringid(id,1))
-            e1:SetCategory(CATEGORY_DESTROY)
-            e1:SetType(EFFECT_TYPE_QUICK_O)
-            e1:SetCode(EVENT_CHAINING)
-            e1:SetRange(LOCATION_MZONE)
-            e1:SetCountLimit(1)
-            e1:SetCondition(s.grant_con)
-            e1:SetTarget(s.grant_tg)
-            e1:SetOperation(s.grant_op)
-            e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-            tc:RegisterEffect(e1,true)
-        end
-    end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONTROL)
+	local tc=Duel.SelectMatchingCard(tp,Card.IsControlerCanBeChanged,tp,0,LOCATION_MZONE,1,1,nil):GetFirst()
+	if tc and Duel.GetControl(tc,tp) and tc:IsFaceup() and tc:IsType(TYPE_EFFECT) then
+		Duel.BreakEffect()
+		--Gained effect: Destroy opponent's monster when it activates its effect
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetDescription(aux.Stringid(id,1))
+		e1:SetCategory(CATEGORY_DESTROY)
+		e1:SetType(EFFECT_TYPE_QUICK_O)
+		e1:SetCode(EVENT_CHAINING)
+		e1:SetRange(LOCATION_MZONE)
+		e1:SetCountLimit(1)
+		e1:SetCondition(s.descon)
+		e1:SetTarget(s.destg)
+		e1:SetOperation(s.desop)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+		tc:RegisterEffect(e1,true)
+	end
 end
-
--- ============================================================
--- Granted Effect: Condition — Opponent activated a monster effect
--- ============================================================
-function s.grant_con(e,tp,eg,ep,ev,re,r,rp)
-    return rp==1-tp and re:IsActiveType(TYPE_MONSTER)
+function s.descon(e,tp,eg,ep,ev,re,r,rp)
+	return rp==1-tp and re:IsMonsterEffect()
 end
-
--- ============================================================
--- Granted Effect: Target — Always true
--- ============================================================
-function s.grant_tg(e,tp,eg,ep,ev,re,r,rp,chk)
-    local rc=re:GetHandler()
-    if chk==0 then return rc and rc:IsDestructable() end
-    Duel.SetOperationInfo(0,CATEGORY_DESTROY,rc,1,0,0)
+function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local rc=re:GetHandler()
+	if chk==0 then return rc:IsRelateToEffect(re) and rc:IsDestructable() end
+	Duel.SetOperationInfo(0,CATEGORY_DESTROY,rc,1,0,0)
 end
-
--- ============================================================
--- Granted Effect: Operation — Destroy the monster that activated its effect
--- ============================================================
-function s.grant_op(e,tp,eg,ep,ev,re,r,rp)
-    local rc=re:GetHandler()
-    if rc:IsRelateToEffect(re) and rc:IsDestructable() then
-        Duel.Destroy(rc,REASON_EFFECT)
-    end
+function s.desop(e,tp,eg,ep,ev,re,r,rp)
+	local rc=re:GetHandler()
+	if rc:IsRelateToEffect(re) then
+		Duel.Destroy(rc,REASON_EFFECT)
+	end
 end
