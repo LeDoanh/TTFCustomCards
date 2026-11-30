@@ -1,5 +1,9 @@
 --Traveling Ecclesia, the Virtuous
 local s,id=GetID()
+local CARD_ALBAZ = 68468459
+local SET_DOGMATIKA = 0x145
+local SET_ECCLESIA = 0x19d
+
 function s.initial_effect(c)
 	--Special Summon from hand or GY
 	local e1=Effect.CreateEffect(c)
@@ -47,11 +51,13 @@ function s.initial_effect(c)
 	c:RegisterEffect(e5)
 end
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
-s.listed_names={CARD_FALLEN_OF_ALBAZ,id}
+s.listed_names={CARD_ALBAZ}
 
---Effect 1: Special Summon
+function s.spfilter(c)
+	return c:IsFaceup() and c:IsCode(CARD_ALBAZ)
+end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsCode,CARD_FALLEN_OF_ALBAZ),tp,LOCATION_ONFIELD+LOCATION_GRAVE,0,1,nil)
+	return Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_ONFIELD+LOCATION_GRAVE,0,1,nil)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
@@ -66,9 +72,8 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
---Effect 2: Search on Summon
 function s.thfilter1(c)
-	return (c:IsSetCard(SET_DOGMATIKA) or c:IsCode(CARD_FALLEN_OF_ALBAZ) or c:ListsCode(CARD_FALLEN_OF_ALBAZ))
+	return (c:IsSetCard(SET_DOGMATIKA) or c:IsCode(CARD_ALBAZ) or c:ListsCode(CARD_ALBAZ))
 		and c:IsAbleToHand()
 end
 function s.thtg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -84,7 +89,6 @@ function s.thop1(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
---Effect 3: Search during End Phase
 function s.regop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 end

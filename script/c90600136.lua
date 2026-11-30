@@ -1,5 +1,9 @@
 --Albion of Fallen
 local s,id=GetID()
+local CARD_ALBAZ = 68468459
+local SET_DOGMATIKA = 0x145
+local SET_ECCLESIA = 0x19d
+
 function s.initial_effect(c)
 	--Special Summon from hand and optionally search
 	local e1=Effect.CreateEffect(c)
@@ -21,7 +25,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e2)
 	--End Phase: Fusion Summon by shuffling materials from field, GY, and/or banishment
 	local params={
-		matfilter=aux.FilterBoolFunction(Card.IsAbleToDeck),
+		matfilter=s.matfilter,
 		extrafil=s.fextra,
 		extraop=Fusion.ShuffleMaterial
 	}
@@ -37,12 +41,11 @@ function s.initial_effect(c)
 	e3:SetOperation(Fusion.SummonEffOP(params))
 	c:RegisterEffect(e3)
 end
-s.listed_names={CARD_FALLEN_OF_ALBAZ}
+s.listed_names={CARD_ALBAZ}
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
 
---Effect 1: Special Summon & Search
 function s.costfilter(c)
-	return c:ListsCode(CARD_FALLEN_OF_ALBAZ) and c:IsAbleToGraveAsCost()
+	return c:ListsCode(CARD_ALBAZ) and c:IsAbleToGraveAsCost()
 end
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_EXTRA,0,1,nil) end
@@ -74,13 +77,18 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
---Effect 2: End Phase Fusion Summon
 function s.regop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 end
 function s.fuscon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():HasFlagEffect(id)
 end
+function s.matfilter(c)
+	return c:IsAbleToDeck() and not c:IsLocation(LOCATION_HAND)
+end
+function s.ffilter(c)
+	return c:IsMonster() and c:IsFaceupEx() and c:IsAbleToDeck()
+end
 function s.fextra(e,tp,mg)
-	return Duel.GetMatchingGroup(aux.NecroValleyFilter(Fusion.IsMonsterFilter(Card.IsAbleToDeck,Card.IsFaceupEx)),tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
+	return Duel.GetMatchingGroup(aux.NecroValleyFilter(s.ffilter),tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
 end

@@ -1,5 +1,9 @@
 --Dogmatika Fleurdelis, the Reminiscent
 local s,id=GetID()
+local CARD_ALBAZ = 68468459
+local SET_DOGMATIKA = 0x145
+local SET_ECCLESIA = 0x19d
+
 function s.initial_effect(c)
 	--Special Summon from hand or GY, change original ATK/DEF to 2500, and gain destruction immunity
 	local e1=Effect.CreateEffect(c)
@@ -47,9 +51,8 @@ function s.initial_effect(c)
 	c:RegisterEffect(e5)
 end
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
-s.listed_names={CARD_FALLEN_OF_ALBAZ}
+s.listed_names={CARD_ALBAZ}
 
---Effect 1: Special Summon & Stat/Protection gain
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(SET_ECCLESIA)
 end
@@ -66,7 +69,6 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
 		Duel.BreakEffect()
-		--Original ATK/DEF become 2500
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_SET_BASE_ATTACK)
@@ -76,7 +78,6 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		local e2=e1:Clone()
 		e2:SetCode(EFFECT_SET_BASE_DEFENSE)
 		c:RegisterEffect(e2)
-		--Cannot be destroyed by card effects
 		local e3=Effect.CreateEffect(c)
 		e3:SetDescription(3001)
 		e3:SetType(EFFECT_TYPE_SINGLE)
@@ -88,9 +89,8 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
---Effect 2: Search on Summon
 function s.thfilter1(c)
-	return (c:IsSetCard(SET_ECCLESIA) or c:IsCode(CARD_FALLEN_OF_ALBAZ) or c:ListsCode(CARD_FALLEN_OF_ALBAZ))
+	return (c:IsSetCard(SET_ECCLESIA) or c:IsCode(CARD_ALBAZ) or c:ListsCode(CARD_ALBAZ))
 		and c:IsAbleToHand()
 end
 function s.thtg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -106,7 +106,6 @@ function s.thop1(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
---Effect 3: End Phase Add or Set 1 "Dogmatika" card
 function s.regop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 end
