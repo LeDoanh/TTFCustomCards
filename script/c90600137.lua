@@ -53,9 +53,14 @@ end
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
 s.listed_names={CARD_ALBAZ}
 
---Hàm nhận diện lá bài "Ecclesia" (hỗ trợ cả bản core cũ lẫn mới)
+--Nhận diện lá bài "Ecclesia"
 function s.is_ecclesia(c)
 	return c:IsSetCard(SET_ECCLESIA) or c:IsCode(60303688,55273560,90600135)
+end
+
+--Nhận diện lá bài "Dogmatika" (bao gồm cả 137, 138 kể cả khi chưa setcode trong .cdb)
+function s.is_dogmatika(c)
+	return c:IsSetCard(SET_DOGMATIKA) or c:IsCode(90600137,90600138)
 end
 
 --Effect 1: Special Summon & Stat/Protection gain
@@ -121,7 +126,10 @@ function s.thcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():HasFlagEffect(id)
 end
 function s.dogmafilter(c,ft)
-	return c:IsSetCard(SET_DOGMATIKA) and (c:IsAbleToHand() or (c:IsSSetable() and (c:IsFieldSpell() or ft>0)))
+	if not s.is_dogmatika(c) then return false end
+	local can_add = c:IsAbleToHand()
+	local can_set = c:IsSpellTrap() and (c:IsFieldSpell() or ft>0)
+	return can_add or can_set
 end
 function s.thtg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ft=Duel.GetLocationCount(tp,LOCATION_SZONE)
@@ -134,7 +142,7 @@ function s.thop2(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.SelectMatchingCard(tp,s.dogmafilter,tp,LOCATION_DECK,0,1,1,nil,ft):GetFirst()
 	if not tc then return end
 	local b1=tc:IsAbleToHand()
-	local b2=tc:IsSSetable() and (tc:IsFieldSpell() or ft>0)
+	local b2=tc:IsSpellTrap() and (tc:IsFieldSpell() or ft>0)
 	local op=Duel.SelectEffect(tp,
 		{b1,aux.Stringid(id,3)},
 		{b2,aux.Stringid(id,4)})

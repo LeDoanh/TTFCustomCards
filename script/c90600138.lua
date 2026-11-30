@@ -47,9 +47,14 @@ function s.initial_effect(c)
 end
 s.listed_series={SET_DOGMATIKA}
 
+--Nhận diện bài "Dogmatika"
+function s.is_dogmatika(c)
+	return c:IsSetCard(SET_DOGMATIKA) or c:IsCode(90600137,90600138)
+end
+
 --Check condition for activating the turn it was Set
 function s.setop(e,tp,eg,ep,ev,re,r,rp)
-	if re and re:GetHandler():IsSetCard(SET_DOGMATIKA) then
+	if re and s.is_dogmatika(re:GetHandler()) then
 		e:GetHandler():RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 	end
 end
@@ -70,12 +75,12 @@ end
 
 --(2) Tribute cost & two options
 function s.costfilter(c,tp,ft)
-	return c:IsSetCard(SET_DOGMATIKA) and (c:IsControler(tp) or c:IsFaceup())
+	return s.is_dogmatika(c) and (c:IsControler(tp) or c:IsFaceup())
 		and (Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil,c)
 		or (ft>0 or c:GetSequence()<5) and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK,0,1,nil,e,tp,c))
 end
 function s.thfilter(c,rc)
-	return c:IsSetCard(SET_DOGMATIKA) and c:IsMonster() and not c:IsCode(rc:GetCode()) and c:IsAbleToHand()
+	return s.is_dogmatika(c) and c:IsMonster() and not c:IsCode(rc:GetCode()) and c:IsAbleToHand()
 end
 function s.spfilter(c,e,tp,rc)
 	return c:IsMonster() and not c:IsCode(rc:GetCode())
@@ -92,7 +97,7 @@ end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local code=e:GetLabel()
-	local b1=Duel.IsExistingMatchingCard(function(c) return c:IsSetCard(SET_DOGMATIKA) and c:IsMonster() and not c:IsCode(code) and c:IsAbleToHand() end,tp,LOCATION_DECK,0,1,nil)
+	local b1=Duel.IsExistingMatchingCard(function(c) return s.is_dogmatika(c) and c:IsMonster() and not c:IsCode(code) and c:IsAbleToHand() end,tp,LOCATION_DECK,0,1,nil)
 	local b2=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and Duel.IsExistingMatchingCard(function(c) return c:IsMonster() and not c:IsCode(code) and c:GetAttack()>=0 and c:GetAttack()==c:GetDefense() and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end,tp,LOCATION_DECK,0,1,nil)
 	local op=Duel.SelectEffect(tp,
@@ -111,7 +116,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local op,code=e:GetLabel()
 	if op==1 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-		local g=Duel.SelectMatchingCard(tp,function(c) return c:IsSetCard(SET_DOGMATIKA) and c:IsMonster() and not c:IsCode(code) and c:IsAbleToHand() end,tp,LOCATION_DECK,0,1,1,nil)
+		local g=Duel.SelectMatchingCard(tp,function(c) return s.is_dogmatika(c) and c:IsMonster() and not c:IsCode(code) and c:IsAbleToHand() end,tp,LOCATION_DECK,0,1,1,nil)
 		if #g>0 then
 			Duel.SendtoHand(g,nil,REASON_EFFECT)
 			Duel.ConfirmCards(1-tp,g)
