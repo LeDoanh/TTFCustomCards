@@ -53,8 +53,14 @@ end
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
 s.listed_names={CARD_ALBAZ}
 
+--Hàm nhận diện lá bài "Ecclesia" (hỗ trợ cả bản core cũ lẫn mới)
+function s.is_ecclesia(c)
+	return c:IsSetCard(SET_ECCLESIA) or c:IsCode(60303688,55273560,90600135)
+end
+
+--Effect 1: Special Summon & Stat/Protection gain
 function s.cfilter(c)
-	return c:IsFaceup() and c:IsSetCard(SET_ECCLESIA)
+	return c:IsFaceup() and s.is_ecclesia(c)
 end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil)
@@ -89,8 +95,9 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
+--Effect 2: Search on Summon
 function s.thfilter1(c)
-	return (c:IsSetCard(SET_ECCLESIA) or c:IsCode(CARD_ALBAZ) or c:ListsCode(CARD_ALBAZ))
+	return (s.is_ecclesia(c) or c:IsCode(CARD_ALBAZ) or c:ListsCode(CARD_ALBAZ))
 		and c:IsAbleToHand()
 end
 function s.thtg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -106,6 +113,7 @@ function s.thop1(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
+--Effect 3: End Phase Add or Set 1 "Dogmatika" card
 function s.regop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 end

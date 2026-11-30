@@ -53,6 +53,11 @@ end
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
 s.listed_names={CARD_ALBAZ}
 
+--Hàm nhận diện quái thú "Ecclesia"
+function s.is_ecclesia(c)
+	return c:IsSetCard(SET_ECCLESIA) or c:IsCode(60303688,55273560,90600135)
+end
+
 function s.spfilter(c)
 	return c:IsFaceup() and c:IsCode(CARD_ALBAZ)
 end
@@ -96,7 +101,7 @@ function s.thcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():HasFlagEffect(id)
 end
 function s.thfilter2(c)
-	return c:IsSetCard(SET_ECCLESIA) and c:IsMonster() and not c:IsCode(id) and c:IsAbleToHand()
+	return s.is_ecclesia(c) and c:IsMonster() and not c:IsCode(id) and c:IsAbleToHand()
 end
 function s.thtg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter2,tp,LOCATION_DECK,0,1,nil) end

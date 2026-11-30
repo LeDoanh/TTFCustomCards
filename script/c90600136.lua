@@ -5,6 +5,14 @@ local SET_DOGMATIKA = 0x145
 local SET_ECCLESIA = 0x19d
 
 function s.initial_effect(c)
+	--Name becomes "Fallen of Albaz" while on the field, in the GY, or banished
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e0:SetCode(EFFECT_CHANGE_CODE)
+	e0:SetRange(LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED)
+	e0:SetValue(CARD_ALBAZ)
+	c:RegisterEffect(e0)
 	--Special Summon from hand and optionally search
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
