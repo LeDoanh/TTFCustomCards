@@ -44,6 +44,11 @@ end
 s.listed_names={CARD_ALBAZ}
 s.listed_series={SET_DOGMATIKA,SET_ECCLESIA}
 
+--Hàm kiểm tra quái thú "Ecclesia" (tương thích cả core cũ lẫn mới)
+function s.is_ecclesia(c)
+	return c:IsSetCard(SET_ECCLESIA) or c:IsCode(60303688,55273560,90600135)
+end
+
 function s.costfilter(c)
 	return c:ListsCode(CARD_ALBAZ) and c:IsAbleToGraveAsCost()
 end
@@ -61,7 +66,7 @@ function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetPossibleOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
 function s.thfilter(c)
-	return (c:IsSetCard(SET_DOGMATIKA) or c:IsSetCard(SET_ECCLESIA)) and c:IsMonster() and c:IsAbleToHand()
+	return (c:IsSetCard(SET_DOGMATIKA) or s.is_ecclesia(c)) and c:IsMonster() and c:IsAbleToHand()
 end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -87,7 +92,7 @@ function s.matfilter(c)
 	return c:IsAbleToDeck() and not c:IsLocation(LOCATION_HAND)
 end
 function s.ffilter(c)
-	return c:IsMonster() and c:IsFaceupEx() and c:IsAbleToDeck()
+	return c:IsMonster() and (c:IsFaceup() or c:IsLocation(LOCATION_GRAVE)) and c:IsAbleToDeck()
 end
 function s.fextra(e,tp,mg)
 	return Duel.GetMatchingGroup(aux.NecroValleyFilter(s.ffilter),tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
