@@ -73,8 +73,8 @@ end
 function s.splimit(e,se,sp,st)
 	return e:GetHandler():GetLocation()~=LOCATION_EXTRA or (se and se:GetHandler():IsSetCard(0x279))
 end
-function s.contactcon(e)
-	return s.spell_count[e:GetHandlerPlayer()]>=2
+function s.contactcon(tp)
+	return (s.spell_count[tp] or 0)>=2
 end
 function s.thfilter(c)
 	return (c:IsNormalSpell() or c:IsFieldSpell()) and c:IsAbleToHand()
