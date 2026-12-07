@@ -2,7 +2,7 @@
 local s,id=GetID()
 function s.initial_effect(c)
 	--Xyz Summon: 2+ Level 4 monsters, including an "Automemory" monster
-	Xyz.AddProcedure(c,nil,4,2,nil,nil,99,nil,false,s.xyzcheck)
+	Xyz.AddProcedure(c,nil,4,2,nil,nil,Xyz.InfiniteMats,nil,false,s.xyzcheck)
 	c:EnableReviveLimit()
 	--Gain 300 ATK/DEF for each material
 	local e1=Effect.CreateEffect(c)

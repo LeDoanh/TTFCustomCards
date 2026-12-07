@@ -84,8 +84,8 @@ end
 function s.splimit(e,se,sp,st)
 	return e:GetHandler():GetLocation()~=LOCATION_EXTRA or (se and se:GetHandler():IsSetCard(0x279))
 end
-function s.contactcon(e,tp)
-	return s.spell_count[tp]>=4
+function s.contactcon(e,c,tp)
+	return (s.spell_count[tp] or 0)>=4
 end
 function s.immcon(e)
 	return s.spell_count[e:GetHandlerPlayer()]>0
