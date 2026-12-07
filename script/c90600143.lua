@@ -11,7 +11,7 @@ function s.initial_effect(c)
 	e1:SetCountLimit(1,id,EFFECT_COUNT_CODE_OATH)
 	e1:SetCondition(s.spcon)
 	c:RegisterEffect(e1)
-	--Add 1 "Automemory" Spell, then draw 1 if 2+ Quick-Play Spells activated
+	--Add 1 "Automemory" Spell, then draw 1 if 2+ Spells activated
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_DRAW)
@@ -22,19 +22,15 @@ function s.initial_effect(c)
 	e2:SetTarget(s.thtg)
 	e2:SetOperation(s.thop)
 	c:RegisterEffect(e2)
-	--Global Spell & Quick-Play Spell counter
+	--Global Spell activation counter
 	aux.GlobalCheck(s,function()
 		s.spell_count={[0]=0,[1]=0}
-		s.qp_count={[0]=0,[1]=0}
 		local ge1=Effect.CreateEffect(c)
 		ge1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		ge1:SetCode(EVENT_CHAINING)
 		ge1:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
 			if re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL) then
 				s.spell_count[rp]=s.spell_count[rp]+1
-				if re:IsActiveType(TYPE_QUICKPLAY) then
-					s.qp_count[rp]=s.qp_count[rp]+1
-				end
 			end
 		end)
 		Duel.RegisterEffect(ge1,0)
@@ -44,9 +40,6 @@ function s.initial_effect(c)
 		ge2:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
 			if re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL) then
 				s.spell_count[rp]=math.max(0,s.spell_count[rp]-1)
-				if re:IsActiveType(TYPE_QUICKPLAY) then
-					s.qp_count[rp]=math.max(0,s.qp_count[rp]-1)
-				end
 			end
 		end)
 		Duel.RegisterEffect(ge2,0)
@@ -56,8 +49,6 @@ function s.initial_effect(c)
 		ge3:SetOperation(function()
 			s.spell_count[0]=0
 			s.spell_count[1]=0
-			s.qp_count[0]=0
-			s.qp_count[1]=0
 		end)
 		Duel.RegisterEffect(ge3,0)
 	end)
@@ -83,7 +74,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if #g>0 and Duel.SendtoHand(g,nil,REASON_EFFECT)>0 then
 		Duel.ConfirmCards(1-tp,g)
-		if s.qp_count[tp]>=2 and Duel.IsPlayerCanDraw(tp,1) then
+		if s.spell_count[tp]>=2 and Duel.IsPlayerCanDraw(tp,1) then
 			Duel.BreakEffect()
 			Duel.Draw(tp,1,REASON_EFFECT)
 		end
